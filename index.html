@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>디야 페소/title>
-<meta name="claude:search" content="자작 캐릭터를 세계관과 세부항목으로 나누어 정리하는 도감 페이지입니다. 페이지 안에서 세계관, 캐릭터, 태그를 직접 추가하고 검색하고 수정할 수 있습니다. 설정집이나 캐릭터 위키와 비슷합니다.">
+<meta name="claude:search" content="자작 캐릭터를 세계관(작품)과 세부항목으로 나누어 정리하는 도감 페이지입니다. 페이지 안에서 세계관(작품), 캐릭터, 태그를 직접 추가하고 검색하고 수정할 수 있습니다. 설정집이나 캐릭터 위키와 비슷합니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -128,9 +128,9 @@ dialog{border-radius:8px}
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><h1>캐릭터 도감</h1><button class="textbtn" id="add" type="button">+ 캐릭터 추가</button></header>
+  <header class="top"><h1>디야 페소</h1><button class="textbtn" id="add" type="button">+ 캐릭터 추가</button></header>
   <p class="status" id="status"></p>
-  <div class="row" id="worlds" role="tablist" aria-label="세계관"></div>
+  <div class="row" id="worlds" role="tablist" aria-label="세계관(작품)"></div>
   <input class="search" id="q" type="search" placeholder="이름, 소개, 태그로 검색" aria-label="캐릭터 검색">
   <div class="row" id="tags" role="group" aria-label="태그 필터"></div>
   <p class="count" id="count" aria-live="polite"></p>
@@ -152,7 +152,7 @@ dialog{border-radius:8px}
   <div class="two"><label class="f">나이<input id="fAge" maxlength="20"></label><label class="f">성별<input id="fGender" maxlength="20"></label></div>
   <label class="f">외모 서술<textarea id="fLooks"></textarea></label>
   <label class="f">특징 서술<textarea id="fFeature"></textarea></label>
-  <label class="f">세계관<select id="fWorld"></select></label>
+  <label class="f">세계관(작품)<select id="fWorld"></select></label>
   <label class="f">태그 (쉼표로 구분)<input id="fTags" placeholder="주인공, 마법사"></label>
   <div class="f" style="margin-bottom:6px">선택 항목 (눌러서 켜고 끄기)</div>
   <div class="row" id="optBtns">
@@ -222,8 +222,8 @@ function render(){
 
   const wr=$("worlds");wr.replaceChildren();
   [{id:"",name:"전체"},...S.worlds].forEach(x=>wr.appendChild(h("button",{class:"tab",role:"tab","aria-selected":String(x.id===S.world),textContent:x.name,onclick:()=>{S.world=x.id;S.tag="";render()}})));
-  wr.append(h("button",{class:"ghost",type:"button",textContent:"+ 세계관",onclick:()=>openName("world")}));
-  if(w)wr.append(h("button",{class:"ghost",type:"button",textContent:"세계관 편집",onclick:()=>openName("world",w)}));
+  wr.append(h("button",{class:"ghost",type:"button",textContent:"+ 작품(세계관)",onclick:()=>openName("world")}));
+  if(w)wr.append(h("button",{class:"ghost",type:"button",textContent:"작품(세계관) 편집",onclick:()=>openName("world",w)}));
 
   const scope=inScope(),tags=[...new Set(scope.flatMap(c=>c.tags||[]))];
   if(S.tag&&!tags.includes(S.tag))S.tag="";
@@ -248,7 +248,7 @@ function render(){
   $("count").textContent=S.worlds.length?(w?w.name:"전체 캐릭터")+" ("+list.length+")":"";
   const em=$("empty");em.replaceChildren();em.hidden=true;
   if(S.mode!=="loading"&&!S.worlds.length){
-    em.hidden=false;em.append("먼저 세계관을 만들어 보세요.",h("br"),h("button",{class:"btn",type:"button",textContent:"+ 세계관 만들기",onclick:()=>openName("world")}));
+    em.hidden=false;em.append("페소가 속한 세계관(작품)을 먼저 설정해주세요.",h("br"),h("button",{class:"btn",type:"button",textContent:"+ 세계관 만들기",onclick:()=>openName("world")}));
   }else if(S.mode!=="loading"&&!list.length){
     em.hidden=false;em.textContent=scope.length?"조건에 맞는 캐릭터가 없습니다.":"아직 캐릭터가 없습니다. 아래 버튼으로 추가해 보세요.";
   }
@@ -280,7 +280,7 @@ function openView(c){
 
 /* ---------- 캐릭터 폼 ---------- */
 function openForm(c){
-  if(!S.worlds.length){toast("세계관부터 만들어 주세요.");openName("world");return}
+  if(!S.worlds.length){toast("페소가 속한 세계관(작품)을 먼저 설정해주세요.");openName("world");return}
   S.editId=c?c.id:null;
   $("fTitle").textContent=c?"캐릭터 수정":"캐릭터 추가";
   const ws=$("fWorld");ws.replaceChildren(...S.worlds.map(w=>h("option",{value:w.id,textContent:w.name})));
@@ -365,10 +365,10 @@ $("fSave").addEventListener("click",()=>{
 });
 $("add").addEventListener("click",()=>openForm(null));
 
-/* ---------- 세계관·세부항목 이름 ---------- */
+/* ---------- 세계관(작품)·세부항목 이름 ---------- */
 function openName(kind,target){
   S.nameCtx={kind,target};
-  $("nTitle").textContent=(kind==="world"?"세계관 ":"세부항목 ")+(target?"편집":"추가");
+  $("nTitle").textContent=(kind==="world"?"세계관(작품) ":"세부항목 ")+(target?"편집":"추가");
   $("nInput").value=target?(kind==="world"?target.name:target):"";
   $("nDel").hidden=!target;$("dName").showModal();$("nInput").focus();
 }
