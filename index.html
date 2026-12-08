@@ -122,6 +122,25 @@ dialog{border-radius:8px}
 .btn{border-radius:4px}
 .foot{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);display:flex;gap:18px;flex-wrap:wrap}
 .foot .textbtn{color:var(--muted);font-size:.82rem}
+.bar{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.bar .textbtn{font-size:.85rem;color:var(--muted)}
+.mv{flex:none;width:36px;height:36px;border:0;border-radius:4px;background:var(--chip)}
+.mv:disabled{opacity:.3;cursor:default}
+.card.sorting:hover{background:none}
+.note{border-bottom:1px solid var(--line);padding:12px 2px}
+.note summary{cursor:pointer;font-weight:500}
+.note .desc{margin:8px 0 0}
+.note .ghost{margin:8px 8px 0 0}
+#vBody h3,.lab{display:inline-block;margin:18px 0 0;padding:1px 9px;border-radius:3px;background:var(--ink);color:var(--bg);font-size:.78rem;font-weight:700;letter-spacing:.02em}
+#vBody .desc{margin:6px 0 0;font-size:1rem}
+.nai .lab{margin:0}
+#vBody dt{font-weight:700;font-size:.85rem}
+.tog{display:flex;align-items:center;gap:10px;margin:4px 0 8px;cursor:pointer;font-size:.9rem}
+.tog input{appearance:none;-webkit-appearance:none;width:42px;height:24px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;flex:none;margin:0}
+.tog input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--surface)}
+.tog input:checked{background:var(--accent)}
+.tog input:checked::after{left:21px;background:var(--accent-ink)}
+.tog input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .card .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .card .sub{display:flex;flex-wrap:wrap;gap:0 7px;font-size:.75rem;color:var(--muted);max-height:2.9em;overflow:hidden}
 .card .sub b{font-weight:500;color:var(--ink)}
@@ -135,7 +154,7 @@ dialog{border-radius:8px}
   <div class="row" id="worlds" role="tablist" aria-label="세계관(작품)"></div>
   <input class="search" id="q" type="search" placeholder="이름, 소개, 태그로 검색" aria-label="캐릭터 검색">
   <div class="row" id="tags" role="group" aria-label="태그 필터"></div>
-  <p class="count" id="count" aria-live="polite"></p>
+  <div class="bar"><p class="count" id="count" aria-live="polite"></p><button class="textbtn" id="sortBtn" type="button" hidden>순서 변경</button></div>
   <div class="grid" id="grid"></div>
   <nav class="pager" id="pager" aria-label="페이지"></nav>
   <div class="empty" id="empty" hidden></div>
@@ -175,12 +194,20 @@ dialog{border-radius:8px}
   <div class="acts"><button class="btn del" id="nDel" type="button">삭제</button><button class="btn sec" id="nCancel" type="button">취소</button><button class="btn" id="nSave" type="button">저장</button></div>
 </div></dialog>
 
+<dialog id="dNote" aria-labelledby="ntTitle"><div class="pad">
+  <h2 id="ntTitle">메모 추가</h2>
+  <label class="f">제목<input id="ntName" maxlength="60"></label>
+  <label class="f">내용<textarea id="ntText" style="min-height:140px"></textarea></label>
+  <label class="tog"><input type="checkbox" id="ntCopy" role="switch"><span>복사 버튼 넣기 (펼쳤을 때 맨 아래에 표시)</span></label>
+  <div class="acts"><button class="btn del" id="ntDel" type="button">삭제</button><button class="btn sec" id="ntCancel" type="button">취소</button><button class="btn" id="ntSave" type="button">저장</button></div>
+</div></dialog>
+
 <dialog id="dData" aria-labelledby="dtTitle"><div class="pad">
   <h2 id="dtTitle">데이터 내보내기 / 불러오기</h2>
   <label class="f">JSON (복사하거나 붙여넣기)<textarea id="dtText" class="mono" style="min-height:180px"></textarea></label>
-  <p class="status">불러오기는 같은 ID는 덮어쓰고, 새 항목은 추가해요.</p>
+  <p class="status">불러오기는 같은 ID는 덮어쓰고, 새 항목은 추가해요. 메모는 비공개라 이 내보내기와 GitHub에 포함되지 않아요. 백업은 '메모만 내보내기'를 쓰세요.</p>
   <input type="file" id="dtFile" accept=".json,application/json" hidden>
-  <div class="acts"><button class="btn sec" id="dtClose" type="button">닫기</button><button class="btn sec" id="dtFileBtn" type="button">파일 선택</button><button class="btn sec" id="dtCopy" type="button">복사</button><button class="btn sec" id="dtSave" type="button">파일로 저장</button><button class="btn" id="dtLoad" type="button">불러오기</button></div>
+  <div class="acts"><button class="btn sec" id="dtClose" type="button">닫기</button><button class="btn sec" id="dtNotes" type="button">메모만 내보내기</button><button class="btn sec" id="dtFileBtn" type="button">파일 선택</button><button class="btn sec" id="dtCopy" type="button">복사</button><button class="btn sec" id="dtSave" type="button">파일로 저장</button><button class="btn" id="dtLoad" type="button">불러오기</button></div>
 </div></dialog>
 
 <dialog id="dGh" aria-labelledby="ghTitle"><div class="pad">
@@ -205,7 +232,7 @@ dialog{border-radius:8px}
 <script>
 const $=id=>document.getElementById(id);
 const LS="character-archive-v2";
-const S={worlds:[],chars:[],world:null,cat:"",tag:"",q:"",db:null,mode:"loading",editId:null,nameCtx:null};
+const S={worlds:[],chars:[],notes:[],sorting:false,world:null,cat:"",tag:"",q:"",db:null,mode:"loading",editId:null,nameCtx:null};
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9]/g,"").slice(0,24);
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[p,v]of Object.entries(a)){if(p==="class")e.className=v;else if(p.startsWith("on"))e.addEventListener(p.slice(2),v);else if(p in e)e[p]=v;else e.setAttribute(p,v)}e.append(...k);return e};
 let toastT;
@@ -214,37 +241,42 @@ function toast(m){document.querySelectorAll(".toast").forEach(x=>x.remove());con
 /* ---------- 저장 ---------- */
 function persist(kind,obj,del){
   if(S.db){
-    const r=S.db.doc(kind+"/"+obj.id);
+    const r=S.db.doc((kind==="notes"?S.notesPath:kind)+"/"+obj.id);
     (del?r.delete():r.set(obj)).catch(()=>toast("저장하지 못했습니다. 수정 권한을 확인해 주세요."));
   }else{
     try{saveLocal();if(ghCfg()){S.dirty=true;lsSet(DIRTY,"1")}}catch(e){}
   }
 }
+const arrOf=k=>k==="worlds"?S.worlds:k==="notes"?S.notes:S.chars;
 function put(kind,obj){
-  const arr=kind==="worlds"?S.worlds:S.chars,i=arr.findIndex(x=>x.id===obj.id);
+  const arr=arrOf(kind),i=arr.findIndex(x=>x.id===obj.id);
   i<0?arr.push(obj):arr[i]=obj;persist(kind,obj);
 }
 function drop(kind,obj){
-  const arr=kind==="worlds"?S.worlds:S.chars,i=arr.findIndex(x=>x.id===obj.id);
+  const arr=arrOf(kind),i=arr.findIndex(x=>x.id===obj.id);
   if(i>=0)arr.splice(i,1);persist(kind,obj,true);
 }
-const fromSnap=s=>s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(a.t||0)-(b.t||0));
+const ord=x=>x.o!==undefined?x.o:(x.t||0);
+const canNotes=()=>!S.ro&&(S.mode==="local"||!!S.notesPath);
+const fromSnap=s=>s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>ord(a)-ord(b));
 
 /* ---------- 그리기 ---------- */
 const curWorld=()=>S.worlds.find(w=>w.id===S.world);
-const inScope=()=>S.chars.filter(c=>!S.world||c.world===S.world);
+const inScope=()=>S.chars.filter(c=>!S.world||c.world===S.world).sort((a,b)=>ord(a)-ord(b));
 function setAvatar(el,c){
   el.style.background=["#2b2b2b","#4a4a4a","#6a6a6a","#848484"][[...(c.name||"")].reduce((a,ch)=>a+ch.charCodeAt(0),0)%4];
   if(c.img)el.replaceChildren(h("img",{src:c.img,alt:""}));else el.textContent=(c.name||"?").charAt(0);
 }
 function render(){
-  if(!curWorld())S.world="";
+  if(S.world==="__notes"&&!canNotes())S.world="";
+  if(S.world!=="__notes"&&!curWorld())S.world="";
+  const NV=S.world==="__notes";
   const w=curWorld();
   $("status").textContent=S.mode==="loading"?"불러오는 중…":S.mode==="db"?"내 계정에 저장됩니다.":S.ro?"":"이 브라우저에 저장됩니다."+(S.dirty?" GitHub에 아직 올리지 않은 변경이 있어요.":"");
-  $("add").hidden=!!S.ro;renderFoot();
+  $("add").hidden=!!S.ro;$("add").textContent=NV?"+ 메모 추가":"+ 캐릭터 추가";$("q").hidden=NV;$("tags").hidden=NV;renderFoot();
 
   const wr=$("worlds");wr.replaceChildren();
-  [{id:"",name:"전체"},...S.worlds].forEach(x=>wr.appendChild(h("button",{class:"tab",role:"tab","aria-selected":String(x.id===S.world),textContent:x.name,onclick:()=>{S.world=x.id;S.tag="";render()}})));
+  [{id:"",name:"전체"},...S.worlds,...(canNotes()?[{id:"__notes",name:"기타(메모)"}]:[])].forEach(x=>wr.appendChild(h("button",{class:"tab",role:"tab","aria-selected":String(x.id===S.world),textContent:x.name,onclick:()=>{S.world=x.id;S.tag="";S.sorting=false;render()}})));
   if(!S.ro)wr.append(h("button",{class:"ghost",type:"button",textContent:"+ 세계관(작품)",onclick:()=>openName("world")}));
   if(w&&!S.ro)wr.append(h("button",{class:"ghost",type:"button",textContent:"세계관(작품) 편집",onclick:()=>openName("world",w)}));
 
@@ -260,19 +292,22 @@ function render(){
   const sig=[S.world,S.tag,S.q].join("|");if(sig!==S.sig){S.sig=sig;S.page=1}
   const list=scope.filter(c=>(!S.tag||(c.tags||[]).includes(S.tag))&&(!q||[c.name,c.age,c.gender,c.looks,c.feature,c.desc,c.imprint,c.nai,...(c.extras||[]).flatMap(x=>[x.k,x.v]),...(c.tags||[])].join(" ").toLowerCase().includes(q)));
   const g=$("grid");g.replaceChildren();
-  const per=10,pages=Math.max(1,Math.ceil(list.length/per));if(S.page>pages)S.page=pages;
+  const per=S.sorting?1e9:10,pages=Math.max(1,Math.ceil(list.length/per));if(S.page>pages)S.page=pages;
   const names={};S.worlds.forEach(x=>names[x.id]=x.name);
-  list.slice((S.page-1)*per,S.page*per).forEach(c=>{
+  (NV?[]:list).slice((S.page-1)*per,S.page*per).forEach((c,idx)=>{const gi=(S.page-1)*per+idx;
     const av=h("div",{class:"avatar"});setAvatar(av,c);
-    g.appendChild(h("button",{class:"card",type:"button",onclick:()=>openView(c)},av,h("span",{class:"tx"},h("span",{class:"sub"},h("b",{textContent:names[c.world]||""}),...(c.tags||[]).map(t=>h("span",{textContent:"#"+t}))),h("span",{class:"nm",textContent:c.name}))));
+    const tx=h("span",{class:"tx"},h("span",{class:"sub"},h("b",{textContent:names[c.world]||""}),...(c.tags||[]).map(t=>h("span",{textContent:"#"+t}))),h("span",{class:"nm",textContent:c.name}));
+    g.appendChild(S.sorting?h("div",{class:"card sorting"},av,tx,...mvBtns("chars",list,gi)):h("button",{class:"card",type:"button",onclick:()=>openView(c)},av,tx));
   });
+  if(NV)renderNotes(g);
+  const cnt=NV?S.notes.length:list.length;$("sortBtn").hidden=!!S.ro||cnt<2;$("sortBtn").textContent=S.sorting?"순서 변경 완료":"순서 변경";
   const pg=$("pager");pg.replaceChildren();
   if(pages>1)for(let i=1;i<=pages;i++)pg.appendChild(h("button",{type:"button",textContent:String(i),"aria-current":i===S.page?"page":"false",onclick:()=>{S.page=i;render();window.scrollTo(0,0)}}));
-  $("count").textContent=S.worlds.length?(w?w.name:"전체 캐릭터")+" ("+list.length+")":"";
+  $("count").textContent=NV?"기타(메모) ("+S.notes.length+")":S.worlds.length?(w?w.name:"전체 캐릭터")+" ("+list.length+")":"";
   const em=$("empty");em.replaceChildren();em.hidden=true;
-  if(S.mode!=="loading"&&!S.worlds.length){
+  if(S.mode!=="loading"&&!S.worlds.length&&!NV){
     em.hidden=false;em.append(S.ro?"등록된 캐릭터가 없습니다.":"페소가 속한 세계관(작품)을 먼저 설정해주세요.",h("br"),S.ro?"":h("button",{class:"btn",type:"button",textContent:"+ 세계관(작품) 추가하기",onclick:()=>openName("world")}));
-  }else if(S.mode!=="loading"&&!list.length){
+  }else if(S.mode!=="loading"&&!NV&&!list.length){
     em.hidden=false;em.textContent=scope.length?"조건에 맞는 캐릭터가 없습니다.":"아직 캐릭터가 없습니다. 아래 버튼으로 추가해 보세요.";
   }
 }
@@ -287,7 +322,7 @@ function openView(c){
   if(c.img)b.append(h("img",{class:"big",src:c.img,alt:c.name+" 외모"}));
   const sec=(t,txt)=>{if(txt)b.append(h("h3",{textContent:t}),h("p",{class:"desc",textContent:txt}))};
   sec("외모",c.looks);sec("특징",c.feature||c.desc);sec("각인",c.imprint);
-  if(c.nai)b.append(h("details",{class:"nai"},h("summary",{textContent:"NAI 태그"}),h("p",{class:"desc mono",textContent:c.nai}),h("button",{class:"ghost",type:"button",textContent:"NAI 태그 복사",onclick:()=>(navigator.clipboard?navigator.clipboard.writeText(c.nai):Promise.reject()).then(()=>toast("복사했습니다."),()=>toast("복사하지 못했습니다. 직접 선택해 복사해 주세요."))})));
+  if(c.nai)b.append(h("details",{class:"nai"},h("summary",{},h("span",{class:"lab",textContent:"NAI 태그"})),h("p",{class:"desc mono",textContent:c.nai}),h("button",{class:"ghost",type:"button",textContent:"NAI 태그 복사",onclick:()=>(navigator.clipboard?navigator.clipboard.writeText(c.nai):Promise.reject()).then(()=>toast("복사했습니다."),()=>toast("복사하지 못했습니다. 직접 선택해 복사해 주세요."))})));
   (c.extras||[]).forEach(x=>sec(x.k||"기타",x.v));
   const rows=(c.info||"").split("\n").map(l=>l.trim()).filter(Boolean);
   if(rows.length){const dl=h("dl");rows.forEach(l=>{const i=l.search(/[:：]/);dl.append(h("dt",{textContent:i>0?l.slice(0,i).trim():"메모"}),h("dd",{textContent:i>0?l.slice(i+1).trim():l}))});b.append(dl)}
@@ -384,9 +419,9 @@ $("fSave").addEventListener("click",()=>{
     img:S.img,looks:$("fLooks").value.trim(),feature:$("fFeature").value.trim(),
     imprint:$("oImprint").hidden?"":$("fImprint").value.trim(),nai:$("oNai").hidden?"":$("fNai").value.trim(),
     extras:$("oExtra").hidden?[]:[...document.querySelectorAll("#extraList .xrow")].map(r=>({k:r.children[0].value.trim()||"기타",v:r.children[1].value.trim()})).filter(x=>x.v)};
-  put("chars",c);if(S.world)S.world=c.world;$("dForm").close();render();
+  if(old&&old.o!==undefined)c.o=old.o;put("chars",c);if(S.world)S.world=c.world;$("dForm").close();render();
 });
-$("add").addEventListener("click",()=>openForm(null));
+$("add").addEventListener("click",()=>S.world==="__notes"?openNote(null):openForm(null));
 
 /* ---------- 세계관(작품)·세부항목 이름 ---------- */
 function openName(kind,target){
@@ -432,10 +467,10 @@ $("q").addEventListener("input",e=>{S.q=e.target.value;render()});
 /* ---------- 내보내기 · 불러오기 · GitHub 저장 ---------- */
 const GHK="character-archive-gh",OWNER="character-archive-owner",DIRTY="character-archive-dirty";
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({worlds:S.worlds,chars:S.chars}))}catch(e){toast("이 브라우저에서는 저장할 수 없습니다.")}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({worlds:S.worlds,chars:S.chars,notes:S.notes}))}catch(e){toast("이 브라우저에서는 저장할 수 없습니다.")}}
 function ghCfg(){try{const g=JSON.parse(lsGet(GHK)||"null");return g&&g.owner&&g.repo&&g.token?g:null}catch(e){return null}}
 async function initLocal(){
-  try{const d=JSON.parse(lsGet(LS)||"{}");S.worlds=d.worlds||[];S.chars=d.chars||[]}catch(e){}
+  try{const d=JSON.parse(lsGet(LS)||"{}");S.worlds=d.worlds||[];S.chars=d.chars||[];S.notes=d.notes||[]}catch(e){}
   try{const r=await fetch("characters.json",{cache:"no-store"});if(r.ok){const d=await r.json();if(Array.isArray(d.worlds)&&Array.isArray(d.chars))S.remote=d}}catch(e){}
   S.owner=lsGet(OWNER)==="1";S.dirty=lsGet(DIRTY)==="1";
   if(S.remote&&S.owner&&!S.worlds.length&&!S.chars.length){S.worlds=S.remote.worlds;S.chars=S.remote.chars;saveLocal()}
@@ -451,15 +486,16 @@ function renderFoot(){
 }
 
 const exportJson=()=>JSON.stringify({worlds:S.worlds,chars:S.chars},null,1);
-function openData(){$("dtText").value=exportJson();$("dData").showModal()}
+function openData(){$("dtText").value=exportJson();$("dtNotes").hidden=!canNotes();$("dData").showModal()}
 const okId=x=>x&&typeof x.id==="string"&&/^[A-Za-z0-9_-]{1,40}$/.test(x.id);
 function importData(txt){
   let d;try{d=JSON.parse(txt)}catch(e){toast("JSON 형식이 올바르지 않습니다.");return}
-  if(!d||!Array.isArray(d.worlds)||!Array.isArray(d.chars)){toast("worlds와 chars가 있는 데이터가 아닙니다.");return}
-  d.worlds.filter(okId).forEach(x=>put("worlds",x));d.chars.filter(okId).forEach(x=>put("chars",x));
+  if(!d||(!Array.isArray(d.notes)&&!(Array.isArray(d.worlds)&&Array.isArray(d.chars)))){toast("worlds와 chars 또는 notes가 있는 데이터가 아닙니다.");return}
+  (d.worlds||[]).filter(okId).forEach(x=>put("worlds",x));(d.chars||[]).filter(okId).forEach(x=>put("chars",x));(Array.isArray(d.notes)&&canNotes()?d.notes:[]).filter(okId).forEach(x=>put("notes",x));
   $("dData").close();render();toast("불러왔습니다.");
 }
 $("dtClose").addEventListener("click",()=>$("dData").close());
+$("dtNotes").addEventListener("click",()=>{$("dtText").value=JSON.stringify({notes:S.notes},null,1)});
 $("dtLoad").addEventListener("click",()=>importData($("dtText").value));
 $("dtFileBtn").addEventListener("click",()=>$("dtFile").click());
 $("dtFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(f)$("dtText").value=await f.text()});
@@ -519,6 +555,52 @@ $("ghOff").addEventListener("click",()=>{
   $("dGh").close();render();toast("연결을 해제했습니다.");
 });
 
+/* ---------- 순서 변경 · 기타(메모) ---------- */
+function copyText(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("복사했습니다."),()=>toast("복사하지 못했습니다. 직접 선택해 복사해 주세요."))}
+function moveItem(kind,list,i,d){
+  const j=i+d;if(j<0||j>=list.length)return;
+  const ids=[list[i].id,list[j].id];
+  [...arrOf(kind)].sort((a,b)=>ord(a)-ord(b)).forEach((c,k)=>{if(c.o!==k*10)put(kind,{...c,o:k*10})});
+  const a=arrOf(kind).find(c=>c.id===ids[0]),b=arrOf(kind).find(c=>c.id===ids[1]);
+  if(!a||!b)return;const ao=a.o;put(kind,{...a,o:b.o});put(kind,{...b,o:ao});render();
+}
+const mvBtns=(kind,list,i)=>[
+  h("button",{class:"mv",type:"button",textContent:"▲",disabled:i===0,"aria-label":"위로",onclick:()=>moveItem(kind,list,i,-1)}),
+  h("button",{class:"mv",type:"button",textContent:"▼",disabled:i===list.length-1,"aria-label":"아래로",onclick:()=>moveItem(kind,list,i,1)})
+];
+$("sortBtn").addEventListener("click",()=>{S.sorting=!S.sorting;render()});
+function renderNotes(g){
+  const list=[...S.notes].sort((a,b)=>ord(a)-ord(b));
+  if(!list.length)g.appendChild(h("p",{class:"empty",textContent:S.ro?"등록된 메모가 없습니다.":"아직 메모가 없습니다. 위의 '+ 메모 추가'로 적어 보세요."}));
+  list.forEach((n,i)=>{
+    const title=n.title||(n.text||"").split("\n")[0]||"(제목 없음)";
+    if(S.sorting)g.appendChild(h("div",{class:"card sorting"},h("span",{class:"tx"},h("span",{class:"nm",textContent:title})),...mvBtns("notes",list,i)));
+    else g.appendChild(h("details",{class:"note"},h("summary",{textContent:title}),h("p",{class:"desc",textContent:n.text||""}),n.copy?h("button",{class:"ghost",type:"button",textContent:"복사",onclick:()=>copyText(n.text||"")}):"",S.ro?"":h("button",{class:"ghost",type:"button",textContent:"수정",onclick:()=>openNote(n)})));
+  });
+}
+function openNote(n){
+  S.noteId=n?n.id:null;
+  $("ntTitle").textContent=n?"메모 수정":"메모 추가";
+  $("ntName").value=n?n.title||"":"";$("ntText").value=n?n.text||"":"";$("ntCopy").checked=n?!!n.copy:false;
+  $("ntDel").hidden=!n;$("dNote").showModal();$("ntName").focus();
+}
+$("ntCancel").addEventListener("click",()=>$("dNote").close());
+$("ntSave").addEventListener("click",()=>{
+  const title=$("ntName").value.trim(),text=$("ntText").value.trim();
+  if(!title&&!text){toast("제목이나 내용을 입력해 주세요.");return}
+  const old=S.notes.find(x=>x.id===S.noteId);
+  put("notes",{...(old||{}),id:old?old.id:uid(),t:old?old.t:Date.now(),title,text,copy:$("ntCopy").checked});
+  $("dNote").close();render();
+});
+let ntArm=false;
+$("ntDel").addEventListener("click",()=>{
+  const b=$("ntDel");
+  if(!ntArm){ntArm=true;b.textContent="정말 삭제";setTimeout(()=>{ntArm=false;b.textContent="삭제"},3000);return}
+  ntArm=false;b.textContent="삭제";
+  const old=S.notes.find(x=>x.id===S.noteId);if(old)drop("notes",old);
+  $("dNote").close();render();
+});
+
 /* ---------- 시작 ---------- */
 render();
 (async()=>{
@@ -528,6 +610,14 @@ render();
     S.db=db;S.mode="db";
     db.collection("worlds").onSnapshot(s=>{S.worlds=fromSnap(s);render()},()=>{});
     db.collection("chars").onSnapshot(s=>{S.chars=fromSnap(s);render()},()=>{});
+    try{
+      const user=await claude.use("user");
+      if(user&&await user.isOwner()){
+        S.notesPath="data/users/"+(await user.id())+"/lists/notes";
+        db.collection(S.notesPath).onSnapshot(s=>{S.notes=fromSnap(s);render()},()=>{});
+        db.collection("notes").get().then(s=>s.docs.forEach(d=>{db.doc(S.notesPath+"/"+d.id).set({...d.data()}).then(()=>db.doc("notes/"+d.id).delete()).catch(()=>{})})).catch(()=>{});
+      }
+    }catch(e){}
   }else{
     S.mode="local";await initLocal();
   }
