@@ -464,7 +464,6 @@ $("nDel").addEventListener("click",()=>{
 $("q").addEventListener("input",e=>{S.q=e.target.value;render()});
 ["dView","dForm","dName"].forEach(id=>$(id).addEventListener("click",e=>{if(e.target===$(id))$(id).close()}));
 
-
 /* ---------- 내보내기 · 불러오기 · GitHub 저장 ---------- */
 const GHK="character-archive-gh",OWNER="character-archive-owner",DIRTY="character-archive-dirty";
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -508,45 +507,20 @@ $("dtSave").addEventListener("click",()=>{
 
 const ghUrl=g=>"https://api.github.com/repos/"+encodeURIComponent(g.owner)+"/"+encodeURIComponent(g.repo)+"/contents/"+g.path.split("/").map(encodeURIComponent).join("/");
 const ghHead=(g,a)=>({Authorization:"Bearer "+g.token,Accept:a||"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"});
-async function ghApiError(response,step){
-  let raw="";try{raw=await response.text()}catch(e){}
-  let data=null;try{data=raw?JSON.parse(raw):null}catch(e){}
-  const message=data&&typeof data.message==="string"?data.message:(raw?raw.slice(0,300):"응답 내용이 없습니다.");
-  return {status:response.status,step,message};
-}
-function ghMsg(e){
-  if(e&&e.status){
-    const step=e.step==="lookup"?"파일 조회":e.step==="upload"?"파일 업로드":"GitHub 요청";
-    const detail=e.message?String(e.message).slice(0,300):"상세 오류 메시지가 없습니다.";
-    let hint="";
-    if(e.status===401)hint="토큰이 올바르지 않거나 만료되었는지 확인해 주세요.";
-    else if(e.status===403)hint="토큰의 저장소 선택 및 Contents Read and write 권한, 조직 승인 또는 API 제한을 확인해 주세요.";
-    else if(e.status===404)hint="저장소 소유자·저장소 이름·브랜치 이름을 확인해 주세요. 파일 조회 단계의 404는 파일이 아직 없다는 뜻일 수 있습니다.";
-    else if(e.status===409||e.status===422)hint="브랜치 상태나 파일 변경 충돌을 확인해 주세요.";
-    else if(e.status===429)hint="GitHub API 요청 제한에 걸렸을 수 있습니다. 잠시 후 다시 시도해 주세요.";
-    return step+" 실패 (HTTP "+e.status+")\n"+detail+"\n"+hint;
-  }
-  return "GitHub와 통신하지 못했습니다. 인터넷 연결과 GitHub Pages 또는 로컬 브라우저에서 실행 중인지 확인해 주세요.\n"+(e&&e.message?String(e.message):"");
-}
+function ghMsg(e){const s=e&&e.status;return s===401?"토큰이 올바르지 않거나 만료됐어요.":s===403||s===404?"저장소 이름이나 토큰 권한(Contents 읽기·쓰기)을 확인해 주세요.":s===409||s===422?"GitHub의 파일이 먼저 바뀌었거나 브랜치가 없어요. 'GitHub에서 불러오기' 후 다시 시도해 주세요.":"GitHub와 통신하지 못했습니다. Claude 안에서 열었다면 내려받은 HTML을 GitHub Pages나 내 컴퓨터에서 열어 주세요."}
 async function doPush(){
   const g=ghCfg();if(!g){openGh();return}
   toast("GitHub에 저장하는 중…");
   try{
     const u=ghUrl(g);
     const r=await fetch(u+"?ref="+encodeURIComponent(g.branch),{headers:ghHead(g)});
-    let sha;
-    if(r.ok){const current=await r.json();sha=current.sha}
-    else if(r.status!==404)throw await ghApiError(r,"lookup");
-    // 조회 단계의 404는 characters.json이 아직 없다는 의미일 수 있으므로 새 파일 생성으로 진행
+    let sha;if(r.ok)sha=(await r.json()).sha;else if(r.status!==404)throw{status:r.status};
     const bytes=new TextEncoder().encode(exportJson());let bin="";
     for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
     const p=await fetch(u,{method:"PUT",headers:{...ghHead(g),"Content-Type":"application/json"},body:JSON.stringify({message:"디야 페소 업데이트",content:btoa(bin),branch:g.branch,...(sha?{sha}:{})})});
-    if(!p.ok)throw await ghApiError(p,"upload");
+    if(!p.ok)throw{status:p.status};
     S.dirty=false;lsSet(DIRTY,"0");render();toast("GitHub에 저장했습니다. 사이트 반영까지 1~2분 걸릴 수 있어요.");
-  }catch(e){
-    openGh();
-    $("ghMsg").textContent=ghMsg(e);
-  }
+  }catch(e){toast(ghMsg(e))}
 }
 function openGh(){
   let g={};try{g=JSON.parse(lsGet(GHK)||"{}")||{}}catch(e){}
