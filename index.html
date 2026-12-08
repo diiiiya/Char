@@ -581,6 +581,7 @@ async function doPush(){
   }
 }
 
+
 function openGh(){
   let g={};try{g=JSON.parse(lsGet(GHK)||"{}")||{}}catch(e){}
   $("ghOwner").value=g.owner||"";$("ghRepo").value=g.repo||"";$("ghBranch").value=g.branch||"main";$("ghPath").value=g.path||"characters.json";$("ghToken").value=g.token||"";
