@@ -529,20 +529,71 @@ function ghMsg(e){const s=e&&e.status;return s===401?"토큰이 올바르지 않
 async function doPush(){
   const g=ghCfg();if(!g){openGh();return}
   toast("GitHub에 저장하는 중…");
+
   try{
     const u=ghUrl(g);
-    const r=await fetch(u+"?ref="+encodeURIComponent(g.branch),{headers:ghHead(g)});
-    let existing=null,sha;if(r.ok){const j=await r.json();sha=j.sha;try{existing=JSON.parse(new TextDecoder().decode(unb64(j.content)))}catch(e){existing=S.remote}}else if(r.status!==404)throw{status:r.status};
-    let vault=null;
-    if(S.notes.length){if(!S.pw){const p=await askPw("set");if(p===null){toast("비밀번호를 정하지 않아 올리지 않았습니다.");return}S.pw=p}vault=await sealNotes(S.notes,S.pw)}
-    else if(!S.notesTouched&&existing&&existing.vault)vault=existing.vault;
-    const bytes=new TextEncoder().encode(JSON.stringify({worlds:S.worlds,chars:S.chars,...(vault?{vault}:{})},null,1));let bin="";
-    for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
-    const p=await fetch(u,{method:"PUT",headers:{...ghHead(g),"Content-Type":"application/json"},body:JSON.stringify({message:"디야 페소 업데이트",content:btoa(bin),branch:g.branch,...(sha?{sha}:{})})});
-    if(!p.ok)throw{status:p.status};
-    S.dirty=false;lsSet(DIRTY,"0");render();toast("GitHub에 저장했습니다. 사이트 반영까지 1~2분 걸릴 수 있어요.");
-  }catch(e){toast(ghMsg(e))}
+
+    // GitHub에서 기존 파일 정보 가져오기
+    const r=await fetch(u+"?ref="+encodeURIComponent(g.branch),{
+      headers:ghHead(g),
+      cache:"no-store"
+    });
+
+    if(!r.ok){
+      throw {status:r.status,message:"파일 정보 조회 실패"};
+    }
+
+    const file=await r.json();
+    const sha=file.sha;
+
+    // SHA 확인
+    if(!sha){
+      throw {
+        message:"파일 SHA를 찾지 못했습니다. 응답 항목: "+Object.keys(file).join(", ")
+      };
+    }
+
+    // 업로드 데이터 변환
+    const bytes=new TextEncoder().encode(exportJson());
+    let bin="";
+    for(let i=0;i<bytes.length;i+=8192){
+      bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    }
+
+    // GitHub에 업로드
+    const p=await fetch(u,{
+      method:"PUT",
+      headers:{
+        ...ghHead(g),
+        "Content-Type":"application/json"
+      },
+      body:JSON.stringify({
+        message:"디야 페소 업데이트",
+        content:btoa(bin),
+        branch:g.branch,
+        sha:sha
+      })
+    });
+
+    if(!p.ok){
+      const err=await p.json().catch(()=>({}));
+      throw {
+        status:p.status,
+        message:err.message||"업로드 실패"
+      };
+    }
+
+    S.dirty=false;
+    lsSet(DIRTY,"0");
+    render();
+    toast("GitHub에 저장했습니다. 사이트 반영까지 1~2분 걸릴 수 있어요.");
+
+  }catch(e){
+    console.error("GitHub 업로드 오류:",e);
+    toast(e.message||ghMsg(e));
+  }
 }
+
 function openGh(){
   let g={};try{g=JSON.parse(lsGet(GHK)||"{}")||{}}catch(e){}
   $("ghOwner").value=g.owner||"";$("ghRepo").value=g.repo||"";$("ghBranch").value=g.branch||"main";$("ghPath").value=g.path||"characters.json";$("ghToken").value=g.token||"";
