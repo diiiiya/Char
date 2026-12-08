@@ -183,11 +183,11 @@ dialog{border-radius:8px}
   <label class="f">태그 (쉼표로 구분)<input id="fTags" placeholder="주인공, 마법사"></label>
   <div class="f" style="margin-bottom:6px">선택 항목 (눌러서 켜고 끄기)</div>
   <div class="row" id="optBtns">
-    <button class="chip" type="button" data-opt="imprint" aria-pressed="false">각인</button>
+    <button class="chip" type="button" data-opt="imprint" aria-pressed="false">능력</button>
     <button class="chip" type="button" data-opt="nai" aria-pressed="false">NAI 태그</button>
     <button class="chip" type="button" data-opt="extra" aria-pressed="false">기타</button>
   </div>
-  <label class="f" id="oImprint" hidden>각인<textarea id="fImprint"></textarea></label>
+  <label class="f" id="oImprint" hidden>능력<textarea id="fImprint"></textarea></label>
   <label class="f" id="oNai" hidden>NAI 태그<textarea id="fNai"></textarea></label>
   <div id="oExtra" hidden><div id="extraList"></div><button class="ghost" id="extraAdd" type="button">+ 기타 항목 추가</button></div>
   <div class="acts"><button class="btn sec" id="fCancel" type="button">취소</button><button class="btn" id="fSave" type="button">저장</button></div>
@@ -326,7 +326,7 @@ function openView(c){
   );
   if(c.img)b.append(h("img",{class:"big",src:c.img,alt:c.name+" 외모"}));
   const sec=(t,txt)=>{if(txt)b.append(h("h3",{textContent:t}),h("p",{class:"desc",textContent:txt}))};
-  sec("외모",c.looks);sec("특징",c.feature||c.desc);sec("각인",c.imprint);
+  sec("외모",c.looks);sec("특징",c.feature||c.desc);sec("능력",c.imprint);
   if(c.nai)b.append(h("details",{class:"nai"},h("summary",{},h("span",{class:"lab",textContent:"NAI 태그"})),h("p",{class:"desc mono",textContent:c.nai}),h("button",{class:"ghost",type:"button",textContent:"NAI 태그 복사",onclick:()=>(navigator.clipboard?navigator.clipboard.writeText(c.nai):Promise.reject()).then(()=>toast("복사했습니다."),()=>toast("복사하지 못했습니다. 직접 선택해 복사해 주세요."))})));
   (c.extras||[]).forEach(x=>sec(x.k||"기타",x.v));
   const rows=(c.info||"").split("\n").map(l=>l.trim()).filter(Boolean);
