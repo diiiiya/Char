@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>디야 페소/title>
-<meta name="claude:search" content="자작 캐릭터를 세계관(작품)과 세부항목으로 나누어 정리하는 도감 페이지입니다. 페이지 안에서 세계관(작품), 캐릭터, 태그를 직접 추가하고 검색하고 수정할 수 있습니다. 설정집이나 캐릭터 위키와 비슷합니다.">
+<title>디야 페소</title>
+<meta name="claude:search" content="자작 캐릭터를 세계관(작품)별로 정리하는 디야 페소 페이지입니다. 페이지 안에서 세계관(작품), 캐릭터, 태그를 직접 추가하고 검색하고 수정할 수 있습니다. 설정집이나 캐릭터 위키와 비슷합니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -120,6 +120,8 @@ h1{font-family:var(--body);font-weight:700;font-size:1.5rem;letter-spacing:-.02e
 .pager button[aria-current="page"]{color:var(--ink);font-weight:700;border-bottom:2px solid var(--ink)}
 dialog{border-radius:8px}
 .btn{border-radius:4px}
+.foot{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);display:flex;gap:18px;flex-wrap:wrap}
+.foot .textbtn{color:var(--muted);font-size:.82rem}
 .card .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .card .sub{display:flex;flex-wrap:wrap;gap:0 7px;font-size:.75rem;color:var(--muted);max-height:2.9em;overflow:hidden}
 .card .sub b{font-weight:500;color:var(--ink)}
@@ -137,6 +139,7 @@ dialog{border-radius:8px}
   <div class="grid" id="grid"></div>
   <nav class="pager" id="pager" aria-label="페이지"></nav>
   <div class="empty" id="empty" hidden></div>
+  <footer class="foot" id="foot"></footer>
 </div>
 
 <dialog id="dView" aria-label="캐릭터 상세"><div class="pad" id="vBody"></div></dialog>
@@ -172,6 +175,25 @@ dialog{border-radius:8px}
   <div class="acts"><button class="btn del" id="nDel" type="button">삭제</button><button class="btn sec" id="nCancel" type="button">취소</button><button class="btn" id="nSave" type="button">저장</button></div>
 </div></dialog>
 
+<dialog id="dData" aria-labelledby="dtTitle"><div class="pad">
+  <h2 id="dtTitle">데이터 내보내기 / 불러오기</h2>
+  <label class="f">JSON (복사하거나 붙여넣기)<textarea id="dtText" class="mono" style="min-height:180px"></textarea></label>
+  <p class="status">불러오기는 같은 ID는 덮어쓰고, 새 항목은 추가해요.</p>
+  <input type="file" id="dtFile" accept=".json,application/json" hidden>
+  <div class="acts"><button class="btn sec" id="dtClose" type="button">닫기</button><button class="btn sec" id="dtFileBtn" type="button">파일 선택</button><button class="btn sec" id="dtCopy" type="button">복사</button><button class="btn sec" id="dtSave" type="button">파일로 저장</button><button class="btn" id="dtLoad" type="button">불러오기</button></div>
+</div></dialog>
+
+<dialog id="dGh" aria-labelledby="ghTitle"><div class="pad">
+  <h2 id="ghTitle">GitHub 연결</h2>
+  <p class="status">토큰은 이 브라우저에만 저장됩니다. 저장소 하나에만 Contents 읽기·쓰기 권한을 준 fine-grained 토큰을 쓰세요.</p>
+  <label class="f">사용자 또는 조직<input id="ghOwner" autocomplete="off"></label>
+  <label class="f">저장소<input id="ghRepo" autocomplete="off"></label>
+  <div class="two"><label class="f">브랜치<input id="ghBranch" autocomplete="off"></label><label class="f">파일 경로<input id="ghPath" autocomplete="off"></label></div>
+  <label class="f">토큰<input id="ghToken" type="password" autocomplete="off"></label>
+  <p class="status" id="ghMsg" role="status"></p>
+  <div class="acts"><button class="btn del" id="ghOff" type="button">연결 해제</button><button class="btn sec" id="ghPull" type="button">GitHub에서 불러오기</button><button class="btn sec" id="ghClose" type="button">닫기</button><button class="btn" id="ghPush" type="button">저장하고 올리기</button></div>
+</div></dialog>
+
 <dialog id="dCrop" aria-labelledby="cTitle"><div class="pad">
   <h2 id="cTitle">이미지 자르기 (1:1)</h2>
   <div class="crop"><canvas id="cCv" width="320" height="320" aria-label="자를 영역 미리보기"></canvas></div>
@@ -195,7 +217,7 @@ function persist(kind,obj,del){
     const r=S.db.doc(kind+"/"+obj.id);
     (del?r.delete():r.set(obj)).catch(()=>toast("저장하지 못했습니다. 수정 권한을 확인해 주세요."));
   }else{
-    try{localStorage.setItem(LS,JSON.stringify({worlds:S.worlds,chars:S.chars}))}catch(e){toast("이 브라우저에서는 저장할 수 없습니다.")}
+    try{saveLocal();if(ghCfg()){S.dirty=true;lsSet(DIRTY,"1")}}catch(e){}
   }
 }
 function put(kind,obj){
@@ -218,12 +240,13 @@ function setAvatar(el,c){
 function render(){
   if(!curWorld())S.world="";
   const w=curWorld();
-  $("status").textContent=S.mode==="loading"?"불러오는 중…":S.mode==="db"?"내 계정에 저장됩니다.":"이 브라우저에만 저장됩니다.";
+  $("status").textContent=S.mode==="loading"?"불러오는 중…":S.mode==="db"?"내 계정에 저장됩니다.":S.ro?"":"이 브라우저에 저장됩니다."+(S.dirty?" GitHub에 아직 올리지 않은 변경이 있어요.":"");
+  $("add").hidden=!!S.ro;renderFoot();
 
   const wr=$("worlds");wr.replaceChildren();
   [{id:"",name:"전체"},...S.worlds].forEach(x=>wr.appendChild(h("button",{class:"tab",role:"tab","aria-selected":String(x.id===S.world),textContent:x.name,onclick:()=>{S.world=x.id;S.tag="";render()}})));
-  wr.append(h("button",{class:"ghost",type:"button",textContent:"+ 작품(세계관)",onclick:()=>openName("world")}));
-  if(w)wr.append(h("button",{class:"ghost",type:"button",textContent:"작품(세계관) 편집",onclick:()=>openName("world",w)}));
+  if(!S.ro)wr.append(h("button",{class:"ghost",type:"button",textContent:"+ 세계관(작품)",onclick:()=>openName("world")}));
+  if(w&&!S.ro)wr.append(h("button",{class:"ghost",type:"button",textContent:"세계관(작품) 편집",onclick:()=>openName("world",w)}));
 
   const scope=inScope(),tags=[...new Set(scope.flatMap(c=>c.tags||[]))];
   if(S.tag&&!tags.includes(S.tag))S.tag="";
@@ -248,7 +271,7 @@ function render(){
   $("count").textContent=S.worlds.length?(w?w.name:"전체 캐릭터")+" ("+list.length+")":"";
   const em=$("empty");em.replaceChildren();em.hidden=true;
   if(S.mode!=="loading"&&!S.worlds.length){
-    em.hidden=false;em.append("페소가 속한 세계관(작품)을 먼저 설정해주세요.",h("br"),h("button",{class:"btn",type:"button",textContent:"+ 세계관 만들기",onclick:()=>openName("world")}));
+    em.hidden=false;em.append(S.ro?"등록된 캐릭터가 없습니다.":"페소가 속한 세계관(작품)을 먼저 설정해주세요.",h("br"),S.ro?"":h("button",{class:"btn",type:"button",textContent:"+ 세계관(작품) 추가하기",onclick:()=>openName("world")}));
   }else if(S.mode!=="loading"&&!list.length){
     em.hidden=false;em.textContent=scope.length?"조건에 맞는 캐릭터가 없습니다.":"아직 캐릭터가 없습니다. 아래 버튼으로 추가해 보세요.";
   }
@@ -274,13 +297,13 @@ function openView(c){
     if(!armed){armed=true;del.textContent="정말 삭제";setTimeout(()=>{armed=false;del.textContent="삭제"},3000);return}
     drop("chars",c);$("dView").close();render();
   }});
-  b.append(h("div",{class:"acts"},del,h("button",{class:"btn sec",type:"button",textContent:"수정",onclick:()=>{$("dView").close();openForm(c)}}),h("button",{class:"btn",type:"button",textContent:"닫기",onclick:()=>$("dView").close()})));
+  b.append(h("div",{class:"acts"},...(S.ro?[]:[del,h("button",{class:"btn sec",type:"button",textContent:"수정",onclick:()=>{$("dView").close();openForm(c)}})]),h("button",{class:"btn",type:"button",textContent:"닫기",onclick:()=>$("dView").close()})));
   $("dView").showModal();
 }
 
 /* ---------- 캐릭터 폼 ---------- */
 function openForm(c){
-  if(!S.worlds.length){toast("페소가 속한 세계관(작품)을 먼저 설정해주세요.");openName("world");return}
+  if(!S.worlds.length){toast("세계관(작품)부터 만들어 주세요.");openName("world");return}
   S.editId=c?c.id:null;
   $("fTitle").textContent=c?"캐릭터 수정":"캐릭터 추가";
   const ws=$("fWorld");ws.replaceChildren(...S.worlds.map(w=>h("option",{value:w.id,textContent:w.name})));
@@ -406,6 +429,96 @@ $("nDel").addEventListener("click",()=>{
 $("q").addEventListener("input",e=>{S.q=e.target.value;render()});
 ["dView","dForm","dName"].forEach(id=>$(id).addEventListener("click",e=>{if(e.target===$(id))$(id).close()}));
 
+/* ---------- 내보내기 · 불러오기 · GitHub 저장 ---------- */
+const GHK="character-archive-gh",OWNER="character-archive-owner",DIRTY="character-archive-dirty";
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({worlds:S.worlds,chars:S.chars}))}catch(e){toast("이 브라우저에서는 저장할 수 없습니다.")}}
+function ghCfg(){try{const g=JSON.parse(lsGet(GHK)||"null");return g&&g.owner&&g.repo&&g.token?g:null}catch(e){return null}}
+async function initLocal(){
+  try{const d=JSON.parse(lsGet(LS)||"{}");S.worlds=d.worlds||[];S.chars=d.chars||[]}catch(e){}
+  try{const r=await fetch("characters.json",{cache:"no-store"});if(r.ok){const d=await r.json();if(Array.isArray(d.worlds)&&Array.isArray(d.chars))S.remote=d}}catch(e){}
+  S.owner=lsGet(OWNER)==="1";S.dirty=lsGet(DIRTY)==="1";
+  if(S.remote&&S.owner&&!S.worlds.length&&!S.chars.length){S.worlds=S.remote.worlds;S.chars=S.remote.chars;saveLocal()}
+  S.ro=!!S.remote&&!S.owner;
+  if(S.ro){S.worlds=S.remote.worlds;S.chars=S.remote.chars}
+}
+function renderFoot(){
+  const f=$("foot");f.replaceChildren();if(S.mode==="loading")return;
+  const b=(t,fn)=>f.appendChild(h("button",{class:"textbtn",type:"button",textContent:t,onclick:fn}));
+  if(S.ro){b("관리",openGh);return}
+  b("내보내기 / 불러오기",openData);
+  if(S.mode==="local"){if(ghCfg())b("GitHub에 올리기"+(S.dirty?" ●":""),doPush);b("GitHub 연결·설정",openGh)}
+}
+
+const exportJson=()=>JSON.stringify({worlds:S.worlds,chars:S.chars},null,1);
+function openData(){$("dtText").value=exportJson();$("dData").showModal()}
+const okId=x=>x&&typeof x.id==="string"&&/^[A-Za-z0-9_-]{1,40}$/.test(x.id);
+function importData(txt){
+  let d;try{d=JSON.parse(txt)}catch(e){toast("JSON 형식이 올바르지 않습니다.");return}
+  if(!d||!Array.isArray(d.worlds)||!Array.isArray(d.chars)){toast("worlds와 chars가 있는 데이터가 아닙니다.");return}
+  d.worlds.filter(okId).forEach(x=>put("worlds",x));d.chars.filter(okId).forEach(x=>put("chars",x));
+  $("dData").close();render();toast("불러왔습니다.");
+}
+$("dtClose").addEventListener("click",()=>$("dData").close());
+$("dtLoad").addEventListener("click",()=>importData($("dtText").value));
+$("dtFileBtn").addEventListener("click",()=>$("dtFile").click());
+$("dtFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(f)$("dtText").value=await f.text()});
+$("dtCopy").addEventListener("click",()=>{$("dtText").select();(navigator.clipboard?navigator.clipboard.writeText($("dtText").value):Promise.reject()).then(()=>toast("복사했습니다."),()=>toast("직접 선택해 복사해 주세요."))});
+$("dtSave").addEventListener("click",()=>{
+  const a=h("a",{href:URL.createObjectURL(new Blob([$("dtText").value],{type:"application/json"})),download:"characters.json"});
+  document.body.appendChild(a);a.click();a.remove();
+});
+
+const ghUrl=g=>"https://api.github.com/repos/"+encodeURIComponent(g.owner)+"/"+encodeURIComponent(g.repo)+"/contents/"+g.path.split("/").map(encodeURIComponent).join("/");
+const ghHead=(g,a)=>({Authorization:"Bearer "+g.token,Accept:a||"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"});
+function ghMsg(e){const s=e&&e.status;return s===401?"토큰이 올바르지 않거나 만료됐어요.":s===403||s===404?"저장소 이름이나 토큰 권한(Contents 읽기·쓰기)을 확인해 주세요.":s===409||s===422?"GitHub의 파일이 먼저 바뀌었거나 브랜치가 없어요. 'GitHub에서 불러오기' 후 다시 시도해 주세요.":"GitHub와 통신하지 못했습니다. Claude 안에서 열었다면 내려받은 HTML을 GitHub Pages나 내 컴퓨터에서 열어 주세요."}
+async function doPush(){
+  const g=ghCfg();if(!g){openGh();return}
+  toast("GitHub에 저장하는 중…");
+  try{
+    const u=ghUrl(g);
+    const r=await fetch(u+"?ref="+encodeURIComponent(g.branch),{headers:ghHead(g)});
+    let sha;if(r.ok)sha=(await r.json()).sha;else if(r.status!==404)throw{status:r.status};
+    const bytes=new TextEncoder().encode(exportJson());let bin="";
+    for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    const p=await fetch(u,{method:"PUT",headers:{...ghHead(g),"Content-Type":"application/json"},body:JSON.stringify({message:"디야 페소 업데이트",content:btoa(bin),branch:g.branch,...(sha?{sha}:{})})});
+    if(!p.ok)throw{status:p.status};
+    S.dirty=false;lsSet(DIRTY,"0");render();toast("GitHub에 저장했습니다. 사이트 반영까지 1~2분 걸릴 수 있어요.");
+  }catch(e){toast(ghMsg(e))}
+}
+function openGh(){
+  let g={};try{g=JSON.parse(lsGet(GHK)||"{}")||{}}catch(e){}
+  $("ghOwner").value=g.owner||"";$("ghRepo").value=g.repo||"";$("ghBranch").value=g.branch||"main";$("ghPath").value=g.path||"characters.json";$("ghToken").value=g.token||"";
+  $("ghMsg").textContent="";$("dGh").showModal();
+}
+function readGh(){
+  const g={owner:$("ghOwner").value.trim(),repo:$("ghRepo").value.trim(),branch:$("ghBranch").value.trim()||"main",path:$("ghPath").value.trim().replace(/^\/+/,"")||"characters.json",token:$("ghToken").value.trim()};
+  if(!g.owner||!g.repo||!g.token){$("ghMsg").textContent="사용자, 저장소, 토큰을 모두 입력해 주세요.";return null}
+  lsSet(GHK,JSON.stringify(g));return g;
+}
+function enableOwner(){lsSet(OWNER,"1");S.owner=true;if(S.ro){S.ro=false;saveLocal()}}
+$("ghClose").addEventListener("click",()=>$("dGh").close());
+$("ghPush").addEventListener("click",()=>{if(!readGh())return;enableOwner();$("dGh").close();render();doPush()});
+let pullArm=false;
+$("ghPull").addEventListener("click",async()=>{
+  const b=$("ghPull");
+  if(!pullArm){pullArm=true;b.textContent="현재 내용을 덮어씁니다. 한 번 더";setTimeout(()=>{pullArm=false;b.textContent="GitHub에서 불러오기"},3000);return}
+  pullArm=false;b.textContent="GitHub에서 불러오기";
+  const g=readGh();if(!g)return;
+  try{
+    const r=await fetch(ghUrl(g)+"?ref="+encodeURIComponent(g.branch),{headers:ghHead(g,"application/vnd.github.raw+json")});
+    if(!r.ok)throw{status:r.status};
+    const d=await r.json();if(!Array.isArray(d.worlds)||!Array.isArray(d.chars))throw{};
+    enableOwner();S.worlds=d.worlds;S.chars=d.chars;saveLocal();S.dirty=false;lsSet(DIRTY,"0");
+    $("dGh").close();render();toast("GitHub의 데이터를 불러왔습니다.");
+  }catch(e){$("ghMsg").textContent=ghMsg(e)}
+});
+$("ghOff").addEventListener("click",()=>{
+  lsSet(GHK,"");lsSet(OWNER,"0");S.owner=false;S.ro=!!S.remote;
+  if(S.ro){S.worlds=S.remote.worlds;S.chars=S.remote.chars}
+  $("dGh").close();render();toast("연결을 해제했습니다.");
+});
+
 /* ---------- 시작 ---------- */
 render();
 (async()=>{
@@ -416,8 +529,7 @@ render();
     db.collection("worlds").onSnapshot(s=>{S.worlds=fromSnap(s);render()},()=>{});
     db.collection("chars").onSnapshot(s=>{S.chars=fromSnap(s);render()},()=>{});
   }else{
-    S.mode="local";
-    try{const d=JSON.parse(localStorage.getItem(LS)||"{}");S.worlds=d.worlds||[];S.chars=d.chars||[]}catch(e){}
+    S.mode="local";await initLocal();
   }
   render();
 })();
