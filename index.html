@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <!-- 파비콘 설정 -->
+      <!-- 파비콘 설정 -->
 <link rel="icon" type="image/png" href="/Char/favicon.PNG?v=2">
 <link rel="shortcut icon" href="/Char/favicon.PNG?v=2">
 <link rel="apple-touch-icon" href="/Char/favicon.PNG">
@@ -126,6 +126,9 @@ dialog{border-radius:8px}
 .btn{border-radius:4px}
 .foot{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);display:flex;gap:18px;flex-wrap:wrap}
 .foot .textbtn{color:var(--muted);font-size:.82rem}
+.lock{padding:40px 0;text-align:center;color:var(--muted)}
+.lock p{margin:0 0 14px}
+.grid>.ghost{margin:10px 0}
 .bar{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .bar .textbtn{font-size:.85rem;color:var(--muted)}
 .mv{flex:none;width:36px;height:36px;border:0;border-radius:4px;background:var(--chip)}
@@ -198,6 +201,15 @@ dialog{border-radius:8px}
   <div class="acts"><button class="btn del" id="nDel" type="button">삭제</button><button class="btn sec" id="nCancel" type="button">취소</button><button class="btn" id="nSave" type="button">저장</button></div>
 </div></dialog>
 
+<dialog id="dPw" aria-labelledby="pwTitle"><div class="pad">
+  <h2 id="pwTitle"></h2>
+  <p class="status" id="pwHelp"></p>
+  <label class="f">비밀번호<input id="pw1" type="password" autocomplete="off"></label>
+  <label class="f" id="pwConfirmL">비밀번호 확인<input id="pw2" type="password" autocomplete="off"></label>
+  <p class="status" id="pwMsg" role="status"></p>
+  <div class="acts"><button class="btn sec" id="pwCancel" type="button">취소</button><button class="btn" id="pwOk" type="button">확인</button></div>
+</div></dialog>
+
 <dialog id="dNote" aria-labelledby="ntTitle"><div class="pad">
   <h2 id="ntTitle">메모 추가</h2>
   <label class="f">제목<input id="ntName" maxlength="60"></label>
@@ -209,7 +221,7 @@ dialog{border-radius:8px}
 <dialog id="dData" aria-labelledby="dtTitle"><div class="pad">
   <h2 id="dtTitle">데이터 내보내기 / 불러오기</h2>
   <label class="f">JSON (복사하거나 붙여넣기)<textarea id="dtText" class="mono" style="min-height:180px"></textarea></label>
-  <p class="status">불러오기는 같은 ID는 덮어쓰고, 새 항목은 추가해요. 메모는 비공개라 이 내보내기와 GitHub에 포함되지 않아요. 백업은 '메모만 내보내기'를 쓰세요.</p>
+  <p class="status">불러오기는 같은 ID는 덮어쓰고, 새 항목은 추가해요. 메모는 이 내보내기에 포함되지 않아요. 백업은 '메모만 내보내기'를 쓰세요. (GitHub에는 비밀번호로 암호화되어 올라가요.)</p>
   <input type="file" id="dtFile" accept=".json,application/json" hidden>
   <div class="acts"><button class="btn sec" id="dtClose" type="button">닫기</button><button class="btn sec" id="dtNotes" type="button">메모만 내보내기</button><button class="btn sec" id="dtFileBtn" type="button">파일 선택</button><button class="btn sec" id="dtCopy" type="button">복사</button><button class="btn sec" id="dtSave" type="button">파일로 저장</button><button class="btn" id="dtLoad" type="button">불러오기</button></div>
 </div></dialog>
@@ -236,7 +248,7 @@ dialog{border-radius:8px}
 <script>
 const $=id=>document.getElementById(id);
 const LS="character-archive-v2";
-const S={worlds:[],chars:[],notes:[],sorting:false,world:null,cat:"",tag:"",q:"",db:null,mode:"loading",editId:null,nameCtx:null};
+const S={worlds:[],chars:[],notes:[],vnotes:[],pw:"",unlocked:false,notesTouched:false,sorting:false,world:null,cat:"",tag:"",q:"",db:null,mode:"loading",editId:null,nameCtx:null};
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9]/g,"").slice(0,24);
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[p,v]of Object.entries(a)){if(p==="class")e.className=v;else if(p.startsWith("on"))e.addEventListener(p.slice(2),v);else if(p in e)e[p]=v;else e.setAttribute(p,v)}e.append(...k);return e};
 let toastT;
@@ -244,6 +256,7 @@ function toast(m){document.querySelectorAll(".toast").forEach(x=>x.remove());con
 
 /* ---------- 저장 ---------- */
 function persist(kind,obj,del){
+  if(kind==="notes")S.notesTouched=true;
   if(S.db){
     const r=S.db.doc((kind==="notes"?S.notesPath:kind)+"/"+obj.id);
     (del?r.delete():r.set(obj)).catch(()=>toast("저장하지 못했습니다. 수정 권한을 확인해 주세요."));
@@ -261,7 +274,8 @@ function drop(kind,obj){
   if(i>=0)arr.splice(i,1);persist(kind,obj,true);
 }
 const ord=x=>x.o!==undefined?x.o:(x.t||0);
-const canNotes=()=>!S.ro&&(S.mode==="local"||!!S.notesPath);
+const canNotes=()=>S.ro?!!(S.remote&&S.remote.vault):(S.mode==="local"||!!S.notesPath);
+const NOTES=()=>S.ro?S.vnotes:S.notes;
 const fromSnap=s=>s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>ord(a)-ord(b));
 
 /* ---------- 그리기 ---------- */
@@ -304,10 +318,10 @@ function render(){
     g.appendChild(S.sorting?h("div",{class:"card sorting"},av,tx,...mvBtns("chars",list,gi)):h("button",{class:"card",type:"button",onclick:()=>openView(c)},av,tx));
   });
   if(NV)renderNotes(g);
-  const cnt=NV?S.notes.length:list.length;$("sortBtn").hidden=!!S.ro||cnt<2;$("sortBtn").textContent=S.sorting?"순서 변경 완료":"순서 변경";
+  const cnt=NV?NOTES().length:list.length;$("sortBtn").hidden=!!S.ro||cnt<2;$("sortBtn").textContent=S.sorting?"순서 변경 완료":"순서 변경";
   const pg=$("pager");pg.replaceChildren();
   if(pages>1)for(let i=1;i<=pages;i++)pg.appendChild(h("button",{type:"button",textContent:String(i),"aria-current":i===S.page?"page":"false",onclick:()=>{S.page=i;render();window.scrollTo(0,0)}}));
-  $("count").textContent=NV?"기타(메모) ("+S.notes.length+")":S.worlds.length?(w?w.name:"전체 캐릭터")+" ("+list.length+")":"";
+  $("count").textContent=NV?(S.ro&&!S.unlocked?"기타(메모) · 잠김":"기타(메모) ("+NOTES().length+")"):S.worlds.length?(w?w.name:"전체 캐릭터")+" ("+list.length+")":"";
   const em=$("empty");em.replaceChildren();em.hidden=true;
   if(S.mode!=="loading"&&!S.worlds.length&&!NV){
     em.hidden=false;em.append(S.ro?"등록된 캐릭터가 없습니다.":"페소가 속한 세계관(작품)을 먼저 설정해주세요.",h("br"),S.ro?"":h("button",{class:"btn",type:"button",textContent:"+ 세계관(작품) 추가하기",onclick:()=>openName("world")}));
@@ -512,76 +526,23 @@ $("dtSave").addEventListener("click",()=>{
 const ghUrl=g=>"https://api.github.com/repos/"+encodeURIComponent(g.owner)+"/"+encodeURIComponent(g.repo)+"/contents/"+g.path.split("/").map(encodeURIComponent).join("/");
 const ghHead=(g,a)=>({Authorization:"Bearer "+g.token,Accept:a||"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"});
 function ghMsg(e){const s=e&&e.status;return s===401?"토큰이 올바르지 않거나 만료됐어요.":s===403||s===404?"저장소 이름이나 토큰 권한(Contents 읽기·쓰기)을 확인해 주세요.":s===409||s===422?"GitHub의 파일이 먼저 바뀌었거나 브랜치가 없어요. 'GitHub에서 불러오기' 후 다시 시도해 주세요.":"GitHub와 통신하지 못했습니다. Claude 안에서 열었다면 내려받은 HTML을 GitHub Pages나 내 컴퓨터에서 열어 주세요."}
-
 async function doPush(){
   const g=ghCfg();if(!g){openGh();return}
   toast("GitHub에 저장하는 중…");
-
   try{
     const u=ghUrl(g);
-
-    // GitHub에서 기존 파일 정보 가져오기
-    const r=await fetch(u+"?ref="+encodeURIComponent(g.branch),{
-      headers:ghHead(g),
-      cache:"no-store"
-    });
-
-    if(!r.ok){
-      throw {status:r.status,message:"파일 정보 조회 실패"};
-    }
-
-    const file=await r.json();
-    const sha=file.sha;
-
-    // SHA 확인
-    if(!sha){
-      throw {
-        message:"파일 SHA를 찾지 못했습니다. 응답 항목: "+Object.keys(file).join(", ")
-      };
-    }
-
-    // 업로드 데이터 변환
-    const bytes=new TextEncoder().encode(exportJson());
-    let bin="";
-    for(let i=0;i<bytes.length;i+=8192){
-      bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
-    }
-
-    // GitHub에 업로드
-    const p=await fetch(u,{
-      method:"PUT",
-      headers:{
-        ...ghHead(g),
-        "Content-Type":"application/json"
-      },
-      body:JSON.stringify({
-        message:"디야 페소 업데이트",
-        content:btoa(bin),
-        branch:g.branch,
-        sha:sha
-      })
-    });
-
-    if(!p.ok){
-      const err=await p.json().catch(()=>({}));
-      throw {
-        status:p.status,
-        message:err.message||"업로드 실패"
-      };
-    }
-
-    S.dirty=false;
-    lsSet(DIRTY,"0");
-    render();
-    toast("GitHub에 저장했습니다. 사이트 반영까지 1~2분 걸릴 수 있어요.");
-
-  }catch(e){
-    console.error("GitHub 업로드 오류:",e);
-    toast(e.message||ghMsg(e));
-  }
+    const r=await fetch(u+"?ref="+encodeURIComponent(g.branch),{headers:ghHead(g)});
+    let existing=null,sha;if(r.ok){const j=await r.json();sha=j.sha;try{existing=JSON.parse(new TextDecoder().decode(unb64(j.content)))}catch(e){existing=S.remote}}else if(r.status!==404)throw{status:r.status};
+    let vault=null;
+    if(S.notes.length){if(!S.pw){const p=await askPw("set");if(p===null){toast("비밀번호를 정하지 않아 올리지 않았습니다.");return}S.pw=p}vault=await sealNotes(S.notes,S.pw)}
+    else if(!S.notesTouched&&existing&&existing.vault)vault=existing.vault;
+    const bytes=new TextEncoder().encode(JSON.stringify({worlds:S.worlds,chars:S.chars,...(vault?{vault}:{})},null,1));let bin="";
+    for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    const p=await fetch(u,{method:"PUT",headers:{...ghHead(g),"Content-Type":"application/json"},body:JSON.stringify({message:"디야 페소 업데이트",content:btoa(bin),branch:g.branch,...(sha?{sha}:{})})});
+    if(!p.ok)throw{status:p.status};
+    S.dirty=false;lsSet(DIRTY,"0");render();toast("GitHub에 저장했습니다. 사이트 반영까지 1~2분 걸릴 수 있어요.");
+  }catch(e){toast(ghMsg(e))}
 }
-
-
 function openGh(){
   let g={};try{g=JSON.parse(lsGet(GHK)||"{}")||{}}catch(e){}
   $("ghOwner").value=g.owner||"";$("ghRepo").value=g.repo||"";$("ghBranch").value=g.branch||"main";$("ghPath").value=g.path||"characters.json";$("ghToken").value=g.token||"";
@@ -616,6 +577,66 @@ $("ghOff").addEventListener("click",()=>{
 });
 
 /* ---------- 순서 변경 · 기타(메모) ---------- */
+/* 메모 암호화 (비밀번호로 잠금) */
+const b64=u=>{let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function deriveKey(pw,salt,iter){
+  if(!(window.crypto&&crypto.subtle))throw new Error("nocrypto");
+  const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:iter,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function sealNotes(notes,pw){
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iter=600000;
+  const key=await deriveKey(pw,salt,iter);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(notes))));
+  return{v:1,iter,salt:b64(salt),iv:b64(iv),data:b64(ct)};
+}
+async function openVault(v,pw){
+  const iter=Math.min(Math.max(+v.iter||0,1),2000000);
+  const key=await deriveKey(pw,unb64(v.salt),iter);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(v.iv)},key,unb64(v.data));
+  const n=JSON.parse(new TextDecoder().decode(pt));
+  if(!Array.isArray(n))throw new Error("bad");return n;
+}
+function askPw(mode){return new Promise(res=>{
+  const d=$("dPw");let done=false;
+  $("pwTitle").textContent=mode==="set"?"메모 비밀번호 설정":"메모 비밀번호 입력";
+  $("pwHelp").textContent=mode==="set"?"GitHub에 올리는 메모를 이 비밀번호로 암호화해요. 잊으면 복구할 수 없어요. 12자 이상을 권해요.":"";
+  $("pwConfirmL").hidden=mode!=="set";$("pw1").value="";$("pw2").value="";$("pwMsg").textContent="";
+  const fin=v=>{if(done)return;done=true;d.close();res(v)};
+  $("pwOk").onclick=()=>{
+    const a=$("pw1").value;
+    if(!a){$("pwMsg").textContent="비밀번호를 입력해 주세요.";return}
+    if(mode==="set"){
+      if(a.length<8){$("pwMsg").textContent="8자 이상으로 정해 주세요.";return}
+      if(a!==$("pw2").value){$("pwMsg").textContent="비밀번호 확인이 일치하지 않습니다.";return}
+    }
+    fin(a);
+  };
+  $("pwCancel").onclick=()=>fin(null);
+  d.onclose=()=>fin(null);
+  $("pw1").onkeydown=$("pw2").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("pwOk").click()}};
+  d.showModal();$("pw1").focus();
+})}
+async function unlockVault(){
+  const v=S.remote&&S.remote.vault;if(!v)return;
+  const pw=await askPw("unlock");if(pw===null)return;
+  try{S.vnotes=await openVault(v,pw);S.unlocked=true;render()}
+  catch(e){toast(e&&e.message==="nocrypto"?"이 환경에서는 암호 해독을 지원하지 않습니다.":"비밀번호가 맞지 않습니다.")}
+}
+async function importVault(){
+  const g=ghCfg();if(!g){toast("먼저 GitHub 연결·설정을 해 주세요.");openGh();return}
+  try{
+    const r=await fetch(ghUrl(g)+"?ref="+encodeURIComponent(g.branch),{headers:ghHead(g,"application/vnd.github.raw+json")});
+    if(!r.ok)throw{status:r.status};
+    const d=await r.json();
+    if(!d.vault){toast("GitHub에 올라간 메모가 없습니다.");return}
+    const pw=await askPw("unlock");if(pw===null)return;
+    const n=await openVault(d.vault,pw);
+    n.filter(okId).forEach(x=>put("notes",x));S.pw=pw;render();toast("메모를 불러왔습니다.");
+  }catch(e){toast(e&&e.status?ghMsg(e):"비밀번호가 맞지 않거나 데이터를 읽지 못했습니다.")}
+}
+
 function copyText(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("복사했습니다."),()=>toast("복사하지 못했습니다. 직접 선택해 복사해 주세요."))}
 function moveItem(kind,list,i,d){
   const j=i+d;if(j<0||j>=list.length)return;
@@ -630,7 +651,9 @@ const mvBtns=(kind,list,i)=>[
 ];
 $("sortBtn").addEventListener("click",()=>{S.sorting=!S.sorting;render()});
 function renderNotes(g){
-  const list=[...S.notes].sort((a,b)=>ord(a)-ord(b));
+  if(S.ro&&!S.unlocked){g.appendChild(h("div",{class:"lock"},h("p",{textContent:"비밀번호를 입력하면 메모를 볼 수 있어요."}),h("button",{class:"btn",type:"button",textContent:"비밀번호 입력",onclick:unlockVault})));return}
+  if(!S.ro&&S.mode==="local")g.appendChild(h("button",{class:"ghost",type:"button",textContent:"GitHub의 암호화 메모 불러오기",onclick:importVault}));
+  const list=[...NOTES()].sort((a,b)=>ord(a)-ord(b));
   if(!list.length)g.appendChild(h("p",{class:"empty",textContent:S.ro?"등록된 메모가 없습니다.":"아직 메모가 없습니다. 위의 '+ 메모 추가'로 적어 보세요."}));
   list.forEach((n,i)=>{
     const title=n.title||(n.text||"").split("\n")[0]||"(제목 없음)";
