@@ -123,7 +123,7 @@
    "imprint": "각인: 티탄 / 레토\n능력: 주위 에코의 흐름을 둔화시키는 능력. 폭주 직전의 센티넬에게 접촉 시, 능력의 효과는 극대화되어 센티넬의 에코 역류를 일시적으로 정지시킬 수 있다.\n기본적으로 에코 안정화에 특화되어있는 가이딩을 사용한다.",
    "nai": "1boy, solo, young man, dark brown hair, 1.3::side parted bangs, natural curved fringe, parted forehead,  detailed hair::, hair over eyes, long bang, detailed hair, very pale skin, 2::black eyes::, detailed eyes, smile, tareme, bishounen, looking at viewer, 1.2::skinny::",
    "extras": [],
-   "o": 50
+   "o": 70
   },
   {
    "id": "09bfb73471d54f0fa132c731",
@@ -143,7 +143,7 @@
    "imprint": "각인: 크세노스 / 서왕모 (西王母)\n능력: 불사(不死)의 복숭아나무를 매개로 한 생명력 제어 및 치유. 이 복숭아를 섭취한 대상은 일시적으로 모든 상처가 치유되고, 폭주 직전의 침식률마저 급격히 안정된다. 단순한 회복을 넘어, 죽어가는 자도 되살릴 수 있다는 소문이 있을 정도로 강력한 생명력을 부여. 동시에 반대로 흡수하여 대상을 말라죽게 할 수 있다. 열매의 효과는 설리의 에코 소모량에 비례하며, 과도하게 베풀 경우 급격한 노화 혹은 기억의 일부를 상실하는 부작용이 있다. 가이딩 능력 자체는 접촉을 통해 이루어지며, 열매는 가이딩 효율을 높이는 보조 수단에 가깝다.\n접촉한 대상의 수명을 직감한다.",
    "nai": "1girl, solo, young woman, adult female, 2:: gradiant hair, light purple hair, white tip::, long hair, 1.4::half crown braid, black ribbon hair ornament::, hair over eyes, detailed hair, very pale skin, gray eyes, detailed eyes, tsurime, bishoujo, 1.5::round glasses, mole under left eye::, looking at viewer, smile, 1.2::skinny::, 1.7::mandarin collar, black shirt, chinese clothes, traditional chinese clothing,Cheongsam top::, oversized cardigan, long black skirt, flat shoes, 2.0::dangling long black tassel earing::",
    "extras": [],
-   "o": 60
+   "o": 50
   },
   {
    "id": "d08b40b068824df094ef8334",
@@ -180,7 +180,8 @@
    "feature": "아샤 스노우\n코드네임: 네뷸라 (nebula)\n\n이탈 ver.\n전직 올림피안 막내(카즈마가 오기 전 이탈했다)\n갓 20살이었던 밝고 쾌활한 올림피안의 막내 였었다. 하지만 3년 전, 호세와 케일럽이 이탈한지 얼마 되지 않은 시점 부상을 입은 채 균열에 빠졌다가 두 사람의 도움으로(균열이 압주 경계와 이어져있었음) 치료를 받고 탈출까지 도움을 받음. 혼란에 빠진 아샤는 얼마 지나지 않아 홀연히 사라지며 이탈을 선택함.\n\n올림피안 ver.\n카즈마가 오기 전까지 올림피안의 철부지 막내였다.\n후배가 생겼음에도 막내같다.\n다만 카즈마는 이것저것 챙겨주는 편. 특히, 카즈마의 감각이 흐려지는 정도를 자주 확인한다.\n해맑고 장난스러운 성격.\n나른하고 이것저것 귀찮아한다.",
    "imprint": "각인: 티탄 / 아스테리아\n능력: 유성(별)의 에코를 작은 파편 '스타더스트' 형태로 구현하여 원하는 위치에 설치하거나 투척한다. 이 파편들은 평소에는 은은하게 빛나는 작은 결정체 상태로 머무르지만, 아샤의 의지에 따라 언제든 원격으로 기폭시켜 연쇄 폭발을 일으킬 수 있다. 폭발 시 강력한 섬광과 충격파를 동반하여 적의 감각을 마비시키고 무력화한다.",
    "nai": "",
-   "extras": []
+   "extras": [],
+   "o": 80
   },
   {
    "id": "c8a06ba8ffd04d07b9aea2c3",
@@ -205,7 +206,8 @@
      "k": "전락자 ver.",
      "v": "[청 하(여/167cm) | 前 테미스 S급 → 現 무소속 전락자]\n긴 푸른 시크릿 투톤 흑장발(힘 사용 시 은하수처럼 빛남), 나른한 청안. 힘을 깊게 사용하면 검은 공막에 녹색으로 빛나는 역안(逆眼)으로 변한다.\n흰 티셔츠에 검은 롱코트와 와이드 슬랙스를 즐겨입음\n\n■ 각인: 크세노스 / 아우터 갓 (슈브 니구라스).\n이성을 유지한 전락자. 전락 과정에서 자아와 신격이 융합, 인간성과 초월성을 동시에 지닌 '걷는 아바타'가 됨.\n■ 능력: 2가지 방식의 가이딩을 구사.\n① 계약형 가이딩: 센티넬의 동의 하에 에코를 '제물'로 받고, 안정과 함께 요청 시 슈브 니구라스의 권능(자가치유, 신체변이 등)을 하사함.\n② 사역마 가이딩: 전락 이전 사용하던 사역마를 통해 불안정한 에코를 흡수하지만, 예전에 그랬듯 모든 에코를 정화하여 돌려주는 것이 아닌, 오염되고 불안정한 에코 일부를 제물로 삼음.\n■ 사역마: 평소엔 품에 안고 다니는 '작은 산양', 전투 시엔 거대한 이형 '검은 숲의 어린 양'을 소환.\n■ 서사: 테미스 설립 초기 각성. 미분류 각인 탓에 영웅이자 시한폭탄 취급. 피피 이탈 후 광역 가이딩이 가능한 능력의 특성 상 일이 다른 상급 가이드보다 많이 배정되어 한계에 몰림. 전락 직전, 스스로 테미스를 이탈함. 현재는 전락을 극복하고 인간과 신의 경계에서 자신의 길을 가는 중.\n\n가끔 전락 이전보다 제3자나 관찰자 같은 기이한 느낌을 풍길 때가 있다.\n묘하게 오래된 깊은 숲의 향이 난다"
     }
-   ]
+   ],
+   "o": 60
   },
   {
    "id": "87fcf7078a204a94ad5584d0",
@@ -224,7 +226,8 @@
    "feature": "코드네임: 블룸 (Bloom)\n소속: MUSE 소속 A급 가이드\n\n영국계 한국인(혼혈)(영어 이름은 Aia(아이아))\n영국 에든버러 지방의 억양이 강한 영어를 사용하며, 평상시에도 종종 영어를 섞어 사용한다.\n\n3남2녀 중 장녀.\n기본적으로 상냥한 사람. 다만, 남동생이 많고, 테미스에 오래 생활하다보니 행동이 조금 털털한 편. (그 작은 체구로 센티넬들을 쥐어박고 다닌다고)\n제복도 바지나 치마바지 선호\n각성 전에는 간호학과 학생으로, 개문 초기에 각성하여 테미스 초창기에 합류했다.\n가이딩 세션에 들어가면 나갈 때 비타민을 하나씩 쥐여주는 것으로 유명.",
    "imprint": "각인: 올림포스 / 헤베 (Hebe)\n능력: 접촉한 대상의 신체 시간을 일정 수준 되돌려 최상의 컨디션으로 회복시키는 능력. 부상 회복, 피로 해소 등에 탁월하지만, 노화나 질병까지 되돌리지는 못한다.",
    "nai": "girl, solo, young woman, adult female, early 20s, 1.2::selnder::, short, small, very pale skin, long hair, ::light pink hair, curtain bangs::, 1.2::half up, bun hair::, ::hair between eyes, hair over eyes, detailed hair::, sky blue eyes, ::droppy eyes, detailed eyes::, bishoujo, smile, happy, cute,",
-   "extras": []
+   "extras": [],
+   "o": 90
   }
  ]
 }
