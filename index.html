@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-      <!-- 파비콘 설정 -->
+        <!-- 파비콘 설정 -->
 <link rel="icon" type="image/png" href="/Char/favicon.PNG?v=2">
 <link rel="shortcut icon" href="/Char/favicon.PNG?v=2">
 <link rel="apple-touch-icon" href="/Char/favicon.PNG">
+      
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>디야 페소</title>
@@ -76,7 +77,7 @@ dt{color:var(--muted)}dd{margin:0}
 h3{font-size:.95rem;margin:16px 0 0;color:var(--muted);font-weight:500}
 .big{display:block;max-width:100%;max-height:360px;margin:14px auto 0;border-radius:12px}
 .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem}
-.big{width:100%;max-width:360px;aspect-ratio:1/1;object-fit:cover}
+.big{width:100%;max-width:360px;height:auto;max-height:520px;object-fit:contain}
 .crop{width:100%;max-width:320px;margin:0 auto 12px}
 .crop canvas{width:100%;aspect-ratio:1/1;display:block;border:1px solid var(--line);border-radius:8px;cursor:grab;touch-action:none}
 #dView{width:min(760px,calc(100% - 24px))}
@@ -129,6 +130,12 @@ dialog{border-radius:8px}
 .lock{padding:40px 0;text-align:center;color:var(--muted)}
 .lock p{margin:0 0 14px}
 .grid>.ghost{margin:10px 0}
+.pic-row{flex-wrap:wrap}
+.big{cursor:zoom-in}
+#dZoom{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:rgba(0,0,0,.92);overflow:hidden}
+#dZoom[open]{display:flex;align-items:center;justify-content:center}
+#zImg{width:100%;height:100%;object-fit:contain;cursor:zoom-out}
+.zclose{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:2;background:rgba(255,255,255,.9);color:#141414;border:0;border-radius:999px;padding:6px 16px}
 .bar{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .bar .textbtn{font-size:.85rem;color:var(--muted)}
 .mv{flex:none;width:36px;height:36px;border:0;border-radius:4px;background:var(--chip)}
@@ -168,14 +175,20 @@ dialog{border-radius:8px}
   <footer class="foot" id="foot"></footer>
 </div>
 
-<dialog id="dView" aria-label="캐릭터 상세"><div class="pad" id="vBody"></div></dialog>
+<dialog id="dView" aria-label="캐릭터 상세" autofocus><div class="pad" id="vBody"></div></dialog>
+<dialog id="dZoom" aria-label="이미지 확대"><button class="zclose" type="button">닫기</button><img id="zImg" alt=""></dialog>
 
 <dialog id="dForm" aria-labelledby="fTitle"><div class="pad">
   <h2 id="fTitle">캐릭터 추가</h2>
   <div class="pic-row">
-    <button type="button" class="pic" id="fPic" aria-label="외모 이미지 선택">+ 이미지</button>
+    <button type="button" class="pic" id="fPic" aria-label="상세 이미지 선택">+ 상세 이미지</button>
     <input type="file" id="fFile" accept="image/*" hidden>
-    <button class="ghost" id="fPicDel" type="button" hidden>이미지 지우기</button>
+    <button class="ghost" id="fPicDel" type="button" hidden>상세 이미지 지우기</button><p class="status">비율 그대로 저장돼요.</p>
+  </div>
+  <div class="pic-row">
+    <button type="button" class="pic" id="fThumb" aria-label="썸네일 이미지 선택">+ 썸네일</button>
+    <input type="file" id="fFileT" accept="image/*" hidden>
+    <div><button class="ghost" id="fThumbFrom" type="button" hidden>상세 이미지에서 썸네일 자르기</button> <button class="ghost" id="fThumbDel" type="button" hidden>썸네일 지우기</button><p class="status">썸네일은 목록에 보이는 이미지예요. 비워 두면 상세 이미지를 써요.</p></div>
   </div>
   <label class="f">이름<input id="fName" maxlength="40"></label>
   <div class="two"><label class="f">나이<input id="fAge" maxlength="20"></label><label class="f">성별<input id="fGender" maxlength="20"></label></div>
@@ -283,7 +296,7 @@ const curWorld=()=>S.worlds.find(w=>w.id===S.world);
 const inScope=()=>S.chars.filter(c=>!S.world||c.world===S.world).sort((a,b)=>ord(a)-ord(b));
 function setAvatar(el,c){
   el.style.background=["#2b2b2b","#4a4a4a","#6a6a6a","#848484"][[...(c.name||"")].reduce((a,ch)=>a+ch.charCodeAt(0),0)%4];
-  if(c.img)el.replaceChildren(h("img",{src:c.img,alt:""}));else el.textContent=(c.name||"?").charAt(0);
+  const im=c.thumb||c.img;if(im)el.replaceChildren(h("img",{src:im,alt:""}));else el.textContent=(c.name||"?").charAt(0);
 }
 function render(){
   if(S.world==="__notes"&&!canNotes())S.world="";
@@ -337,7 +350,7 @@ function openView(c){
   const b=$("vBody");b.className="pad"+(c.img?" has-img":"");b.replaceChildren(
     h("div",{class:"d-head"},av,h("div",{},h("h2",{textContent:c.name}),h("p",{textContent:[c.age,c.gender].filter(Boolean).join(" · ")}),h("p",{textContent:wn})))
   );
-  if(c.img)b.append(h("img",{class:"big",src:c.img,alt:c.name+" 외모"}));
+  if(c.img)b.append(h("img",{class:"big",src:c.img,alt:c.name+" 외모 (눌러서 확대)",tabindex:"0",role:"button",onclick:()=>zoomImg(c.img,c.name),onkeydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();zoomImg(c.img,c.name)}}}));
   const sec=(t,txt)=>{if(txt)b.append(h("h3",{textContent:t}),h("p",{class:"desc",textContent:txt}))};
   sec("외모",c.looks);sec("특징",c.feature||c.desc);sec("각인",c.imprint);
   if(c.nai)b.append(h("details",{class:"nai"},h("summary",{},h("span",{class:"lab",textContent:"NAI 태그"})),h("p",{class:"desc mono",textContent:c.nai}),h("button",{class:"ghost",type:"button",textContent:"NAI 태그 복사",onclick:()=>(navigator.clipboard?navigator.clipboard.writeText(c.nai):Promise.reject()).then(()=>toast("복사했습니다."),()=>toast("복사하지 못했습니다. 직접 선택해 복사해 주세요."))})));
@@ -351,7 +364,7 @@ function openView(c){
     drop("chars",c);$("dView").close();render();
   }});
   b.append(h("div",{class:"acts"},...(S.ro?[]:[del,h("button",{class:"btn sec",type:"button",textContent:"수정",onclick:()=>{$("dView").close();openForm(c)}})]),h("button",{class:"btn",type:"button",textContent:"닫기",onclick:()=>$("dView").close()})));
-  $("dView").showModal();
+  $("dView").showModal();$("dView").scrollTop=0;
 }
 
 /* ---------- 캐릭터 폼 ---------- */
@@ -363,7 +376,7 @@ function openForm(c){
   ws.value=c?c.world:(S.world||S.worlds[0].id);
   $("fName").value=c?c.name:"";$("fAge").value=c?c.age||"":"";$("fGender").value=c?c.gender||"":"";$("fTags").value=c?(c.tags||[]).join(", "):"";
   $("fLooks").value=c?c.looks||"":"";$("fFeature").value=c?(c.feature||c.desc||""):"";
-  S.img=c&&c.img?c.img:"";updatePic();
+  S.img=c&&c.img?c.img:"";S.thumb=c&&c.thumb?c.thumb:"";updatePic();
   $("fImprint").value=c?c.imprint||"":"";$("fNai").value=c?c.nai||"":"";
   $("extraList").replaceChildren();((c&&c.extras)||[]).forEach(x=>addExtra(x.k,x.v));
   setOpt("imprint",!!(c&&c.imprint));setOpt("nai",!!(c&&c.nai));setOpt("extra",!!(c&&(c.extras||[]).length));
@@ -373,8 +386,10 @@ function openForm(c){
 /* 외모 이미지 (작게 줄여서 저장) */
 function updatePic(){
   const p=$("fPic");p.replaceChildren();
-  if(S.img)p.appendChild(h("img",{src:S.img,alt:"외모 이미지 미리보기"}));else p.textContent="+ 이미지";
+  if(S.img)p.appendChild(h("img",{src:S.img,alt:"외모 이미지 미리보기"}));else p.textContent="+ 상세 이미지";
   $("fPicDel").hidden=!S.img;
+  const t=$("fThumb");t.replaceChildren();if(S.thumb)t.appendChild(h("img",{src:S.thumb,alt:"썸네일 미리보기"}));else t.textContent="+ 썸네일";
+  $("fThumbDel").hidden=!S.thumb;$("fThumbFrom").hidden=!S.img;
 }
 function readImg(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>res(im);im.src=fr.result};fr.readAsDataURL(file)})}
 
@@ -385,8 +400,17 @@ function cDraw(){
   C.ox=Math.min(0,Math.max(CV-w,C.ox));C.oy=Math.min(0,Math.max(CV-hh,C.oy));
   x.fillStyle="#fff";x.fillRect(0,0,CV,CV);x.drawImage(C.im,C.ox,C.oy,w,hh);
 }
-function openCrop(im){
-  C.im=im;C.s0=CV/Math.min(im.width,im.height);C.z=1;
+function fitImg(im,max,q){
+  let m=Math.min(1,max/Math.max(im.width,im.height)),out="";
+  for(let k=0;k<4;k++){
+    const cv=document.createElement("canvas");cv.width=Math.round(im.width*m);cv.height=Math.round(im.height*m);
+    const x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);
+    out=cv.toDataURL("image/jpeg",q);if(out.length<180000)break;m*=.8;
+  }
+  return out;
+}
+function openCrop(im,target){
+  C.target=target||"img";$("cTitle").textContent=C.target==="thumb"?"썸네일 자르기 (1:1)":"이미지 자르기 (1:1)";C.im=im;C.s0=CV/Math.min(im.width,im.height);C.z=1;
   C.ox=(CV-im.width*C.s0)/2;C.oy=(CV-im.height*C.s0)/2;
   $("cZoom").value=1;cDraw();$("dCrop").showModal();
 }
@@ -399,16 +423,23 @@ cvs.addEventListener("pointermove",e=>{if(!drag)return;const k=CV/cvs.getBoundin
 cvs.addEventListener("wheel",e=>{e.preventDefault();cZoom(C.z*(e.deltaY<0?1.08:1/1.08))},{passive:false});
 $("cCancel").addEventListener("click",()=>$("dCrop").close());
 $("cOk").addEventListener("click",()=>{
-  const R=480/CV,o=document.createElement("canvas");o.width=o.height=480;
-  const x=o.getContext("2d"),s=C.s0*C.z;x.fillStyle="#fff";x.fillRect(0,0,480,480);
+  const N=C.target==="thumb"?200:480,R=N/CV,o=document.createElement("canvas");o.width=o.height=N;
+  const x=o.getContext("2d"),s=C.s0*C.z;x.fillStyle="#fff";x.fillRect(0,0,N,N);
   x.drawImage(C.im,C.ox*R,C.oy*R,C.im.width*s*R,C.im.height*s*R);
-  S.img=o.toDataURL("image/jpeg",.85);updatePic();$("dCrop").close();
+  S[C.target]=o.toDataURL("image/jpeg",C.target==="thumb"?.8:.85);updatePic();$("dCrop").close();
 });
 $("fPic").addEventListener("click",()=>$("fFile").click());
 $("fPicDel").addEventListener("click",()=>{S.img="";updatePic()});
+$("fThumb").addEventListener("click",()=>$("fFileT").click());
+$("fThumbDel").addEventListener("click",()=>{S.thumb="";updatePic()});
+$("fThumbFrom").addEventListener("click",()=>{const im=new Image();im.onload=()=>openCrop(im,"thumb");im.src=S.img});
+$("fFileT").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{openCrop(await readImg(f),"thumb")}catch(err){toast("이미지를 불러오지 못했습니다.")}
+});
 $("fFile").addEventListener("change",async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
-  try{openCrop(await readImg(f))}catch(err){toast("이미지를 불러오지 못했습니다.")}
+  try{S.img=fitImg(await readImg(f),720,.82);updatePic()}catch(err){toast("이미지를 불러오지 못했습니다.")}
 });
 
 /* 선택 항목 */
@@ -434,7 +465,7 @@ $("fSave").addEventListener("click",()=>{
   const c={id:old?old.id:uid(),t:old?old.t:Date.now(),name,age:$("fAge").value.trim(),gender:$("fGender").value.trim(),world:$("fWorld").value,
     tags:[...new Set($("fTags").value.split(/[,，]/).map(s=>s.replace(/^#/,"").trim()).filter(Boolean))],
     color:old&&old.color?old.color:["#3b4bdb","#1f8f74","#c2410c","#7c3aed","#be185d","#475569"][S.chars.length%6],
-    img:S.img,looks:$("fLooks").value.trim(),feature:$("fFeature").value.trim(),
+    img:S.img,thumb:S.thumb,looks:$("fLooks").value.trim(),feature:$("fFeature").value.trim(),
     imprint:$("oImprint").hidden?"":$("fImprint").value.trim(),nai:$("oNai").hidden?"":$("fNai").value.trim(),
     extras:$("oExtra").hidden?[]:[...document.querySelectorAll("#extraList .xrow")].map(r=>({k:r.children[0].value.trim()||"기타",v:r.children[1].value.trim()})).filter(x=>x.v)};
   if(old&&old.o!==undefined)c.o=old.o;put("chars",c);if(S.world)S.world=c.world;$("dForm").close();render();
@@ -688,6 +719,8 @@ async function importVault(){
   }catch(e){toast(e&&e.status?ghMsg(e):"비밀번호가 맞지 않거나 데이터를 읽지 못했습니다.")}
 }
 
+function zoomImg(src,name){$("zImg").src=src;$("zImg").alt=name+" 확대 이미지";$("dZoom").showModal()}
+$("dZoom").addEventListener("click",()=>$("dZoom").close());
 function copyText(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("복사했습니다."),()=>toast("복사하지 못했습니다. 직접 선택해 복사해 주세요."))}
 function moveItem(kind,list,i,d){
   const j=i+d;if(j<0||j>=list.length)return;
